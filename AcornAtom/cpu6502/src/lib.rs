@@ -468,11 +468,11 @@ pub struct Cpu {
     pub sp: u16, // 0x100 <= sp <= 0x1FF, i.e. sph allways 0x01!
     pub pc: u16,
     pub flags: u8, // Negative, Zero, Carry, Interupt disable, Decimal, oVerflow
-    // bus: &'a mut system::Bus, // A Cpu contains a mutable reference to a Bus, and that reference lives for lifetime 'a.
+    bus: &'a mut system::Bus, // A Cpu contains a mutable reference to a Bus, and that reference lives for lifetime 'a.
 }
 impl Cpu {
 //     pub fn new(bus: &'a mut system::Bus) -> Self {
-    pub fn new() -> Self {
+    pub fn new(bus: &'a mut system::Bus) -> Self {
         Self {
             a: 0,
             x: 0, // offset in indexed and pre-indexed indirect addressing modes.
@@ -480,7 +480,7 @@ impl Cpu {
             sp: 0x1FD,
             pc: 0xFF3F, // PCL of reset vector, PCH in 0xFFFD
             flags: 0,
-            // bus,
+            bus,
         }
     }
 
@@ -494,7 +494,8 @@ impl Cpu {
     }
 }
 
-pub fn decode<'a>(bus: &'a mut system::Bus, cpu: &'a mut Cpu) { //}, opcode: u8) {
+// pub fn decode<'a>(bus: &'a mut system::Bus, cpu: &'a mut Cpu) { //}, opcode: u8) {
+pub fn decode() {
     let opcode = bus.read(cpu.pc as usize) as u8;
     // println!("PC: {:04X} OP: {:02X}", cpu.pc, opcode);
     // OP_CODE[INDEX[opcode as usize]](bus, cpu);
@@ -515,40 +516,49 @@ mod tests {
         let mut vdg = system::Vdg6847{reg :[0u8; 0x100]};
         let mut via = system::Via6522{reg :[0u8; 0x100]};
         let mut bus = system::Bus::new(&mut ram, &mut vdg, &mut via);
-        let mut cpu = Cpu::new();
+        let mut cpu = Cpu::new(&mut bus);
         for _i in 0..0x68 {
-            decode(&mut bus, &mut cpu);
+            // decode(&mut bus, &mut cpu);
+            decode();
         }
         assert_eq!(cpu.sp, 0x1FF);
         assert_eq!(cpu.pc, 0xFF55);
         for _i in 0x68..266 {
-            decode(&mut bus, &mut cpu);
+            // decode(&mut bus, &mut cpu);
+            decode();
         }
         assert_eq!(cpu.pc, 0xFF69); // FF69  20 D1 F7  JSR #F7D1
         assert_eq!(cpu.sp, 0x1FF);
 
         for _i in 266..271 { // sp -=2, +=2
-            decode(&mut bus, &mut cpu);
+            // decode(&mut bus, &mut cpu);
+            decode();
         }
         assert_eq!(cpu.pc, 0xF7D7);
         assert_eq!(cpu.sp, 0x1FF);
 
         for _i in 271..276 { // sp -=2, +=2
-            decode(&mut bus, &mut cpu);
+            // decode(&mut bus, &mut cpu);
+            decode();
         }
         assert_eq!(cpu.pc, 0xF7E1);
 
-        decode(&mut bus, &mut cpu);
-        decode(&mut bus, &mut cpu);
+        // decode(&mut bus, &mut cpu);
+        // decode(&mut bus, &mut cpu);
+        decode();
+        decode();
         assert_eq!(cpu.sp, 0x1FD);
         assert_eq!(cpu.pc, 0xFFF4);
-        decode(&mut bus, &mut cpu);
+        // decode(&mut bus, &mut cpu);
+        decode();
         assert_eq!(cpu.pc, 0xFE52); // OSWRCH
-        decode(&mut bus, &mut cpu);
+        // decode(&mut bus, &mut cpu);
+        decode();
         assert_eq!(cpu.sp, 0x1FB);
 
         for _i in 280..291 { // sp -=2, +=2
-            decode(&mut bus, &mut cpu);
+            // decode(&mut bus, &mut cpu);
+            decode();
         }
         assert_eq!(cpu.pc, 0xFF10);
         assert_eq!(cpu.sp, 0x1FB); // TODO: Why!!!!!
